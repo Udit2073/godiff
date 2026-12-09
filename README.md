@@ -1,3 +1,5 @@
+<p align="center"><img src="internal/server/assets/og-image.png" alt="GoDiff Studio" width="720"></p>
+
 # GoDiff
 A dependency-free Go CLI and local web application for comparing text, JSON, CSV and directory contents.
 
@@ -47,3 +49,16 @@ Listen address resolution for `serve`: explicit `-addr` > `PORT` env var (binds 
 - Health check path: `/health` (a `render.yaml` blueprint is included)
 - Environment variables: none required; Render supplies `PORT` automatically.
 - Locally: `PORT=9000 go run ./cmd/godiff serve` (PowerShell: `$env:PORT=9000; go run ./cmd/godiff serve`).
+
+## Brand assets
+Original SVG logos live in `internal/server/assets/` and are embedded into the binary (served at `/assets/`). The symbol is a pair of code brackets around an added (green) and a removed (red) line.
+
+| File | Use |
+| --- | --- |
+| `logo-horizontal-dark.svg` / `logo-horizontal-light.svg` | Horizontal logo for dark / light backgrounds |
+| `logo-white.svg` / `logo-black.svg` | Monochrome horizontal logos |
+| `icon-dark.svg` / `icon-light.svg` / `icon-white.svg` / `icon-black.svg` | Standalone symbol |
+| `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | Browser and device icons |
+| `og-image.svg` / `og-image.png` | Social sharing and GitHub banner (1200×630) |
+
+The wordmark is drawn as paths, so no fonts are required. The sidebar logo follows the dark/light theme, collapses to the symbol, and animations respect `prefers-reduced-motion`.

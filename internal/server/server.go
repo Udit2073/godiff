@@ -2,11 +2,12 @@ package server
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"github.com/Udit2073/godiff/internal/api"
 	"github.com/Udit2073/godiff/internal/diff"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -18,11 +19,37 @@ import (
 //go:embed dashboard.html
 var dashboard string
 
+//go:embed assets
+var assetFS embed.FS
+
+func assetHandler() http.Handler {
+	sub, err := fs.Sub(assetFS, "assets")
+	if err != nil {
+		panic(err)
+	}
+	fsrv := http.StripPrefix("/assets/", http.FileServer(http.FS(sub)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		fsrv.ServeHTTP(w, r)
+	})
+}
+
 func Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("ok"))
+	})
+	m.Handle("GET /assets/", assetHandler())
+	m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		b, err := assetFS.ReadFile("assets/favicon-32.png")
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(b)
 	})
 	m.HandleFunc("GET /api/demo/v1", api.Demo)
 	m.HandleFunc("GET /api/demo/v2", api.Demo)
