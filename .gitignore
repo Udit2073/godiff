@@ -1,5 +1,18 @@
+# Compiled binaries
 /godiff
 /godiff.exe
+*.exe
+
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# IDE files
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
