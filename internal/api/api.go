@@ -1,10 +1,13 @@
 package api
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"github.com/Udit2073/godiff/internal/diff"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -63,4 +66,36 @@ func Run() (Result, error) {
 	}
 	out.Changes, e = diff.Compare(a, b)
 	return out, e
+}
+
+// Live is a built-in demo endpoint whose response drifts every 20 seconds
+// (values, array length, a type change) plus per-request dynamic fields
+// (requestId, timestamp), so regression comparison has something to detect.
+func Live(w http.ResponseWriter, r *http.Request) {
+	b := time.Now().Unix() / 20
+	id := make([]byte, 6)
+	rand.Read(id)
+	rid := hex.EncodeToString(id)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Request-Id", rid)
+	w.Header().Set("X-Demo-Revision", strconv.FormatInt(b%1000, 10))
+	var discount any
+	switch b % 3 {
+	case 1:
+		discount = "5%"
+	case 2:
+		discount = 10
+	}
+	items := []map[string]any{{"sku": "LAP-101", "qty": 1}, {"sku": "MOU-220", "qty": 2}}
+	if b%2 == 1 {
+		items = append(items, map[string]any{"sku": "KEY-330", "qty": 1})
+	}
+	json.NewEncoder(w).Encode(map[string]any{
+		"service":   "inventory",
+		"requestId": rid,
+		"timestamp": time.Now().UTC().Format(time.RFC3339),
+		"product":   map[string]any{"id": 101, "name": "Laptop", "price": 50000 - 100*(b%5), "stock": 10 + b%7},
+		"discount":  discount,
+		"items":     items,
+	})
 }

@@ -62,3 +62,14 @@ Original SVG logos live in `internal/server/assets/` and are embedded into the b
 | `og-image.svg` / `og-image.png` | Social sharing and GitHub banner (1200×630) |
 
 The wordmark is drawn as paths, so no fonts are required. The sidebar logo follows the dark/light theme, collapses to the symbol, and animations respect `prefers-reduced-motion`.
+
+## API Regression Monitor
+Open **Regression monitor** in the sidebar. Paste a single cURL command, capture its response as the baseline, then compare every later response against it.
+
+1. **Parse**: the cURL command is tokenized in-process and never run through a shell; commands with `;`, `|`, `&`, backticks or `$(...)` are rejected. Authorization headers, cookies, `-u` credentials, token-like query/body fields are redacted before anything is shown or stored.
+2. **Baseline / latest**: *Capture Baseline* and *Fetch Latest & Compare* work for the approved built-in demo endpoints (`/api/demo/v1`, `/api/demo/v2`, `/api/demo/live`), which run in-process. The server makes no outbound requests, so there is no SSRF surface, and only GET/HEAD are ever fetched. For any other API, run the request in your own authorized environment and use **Import response** (as baseline or latest).
+3. **Compare**: semantic JSON comparison (key order, whitespace and `1` vs `1.0` are ignored) reporting added, removed, modified fields and type changes, status/header changes, size and time deltas and a similarity percentage. Ignore dynamic fields by name (`timestamp`) or path (`$.items[*].id`). Views: side-by-side/unified diff, expandable JSON tree, fields table, headers.
+4. **Snapshots**: named sessions with version history, restore/replace/reset baseline, compare any two snapshots, export/import a session as JSON, and download JSON or Markdown reports.
+5. **Monitoring** (off by default, demo endpoints only): start/pause/stop with a 5 s – 1 h interval; stops itself after 200 checks; at most 5 monitors run at once.
+
+Persistence and limits: sessions are stored in `$GODIFF_DATA_DIR/regress.json` (default `./data/`, git-ignored). On Render's free plan the disk is ephemeral, so data resets on redeploy or restart. Sessions are scoped to the browser by a random HttpOnly cookie. Limits: 256 KB per response snapshot, 30 snapshots and 20 sessions per owner, 1 MB request bodies. Run `go test ./...` for the unit and API tests.

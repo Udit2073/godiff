@@ -7,11 +7,13 @@ import (
 	"errors"
 	"github.com/Udit2073/godiff/internal/api"
 	"github.com/Udit2073/godiff/internal/diff"
+	"github.com/Udit2073/godiff/internal/regress"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 )
@@ -21,6 +23,15 @@ var dashboard string
 
 //go:embed assets
 var assetFS embed.FS
+
+// dataFile is where API regression sessions persist (non-sensitive data only).
+func dataFile() string {
+	d := os.Getenv("GODIFF_DATA_DIR")
+	if d == "" {
+		d = "data"
+	}
+	return filepath.Join(d, "regress.json")
+}
 
 func assetHandler() http.Handler {
 	sub, err := fs.Sub(assetFS, "assets")
@@ -40,6 +51,7 @@ func Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("ok"))
 	})
+	regress.NewService(dataFile()).Register(m)
 	m.Handle("GET /assets/", assetHandler())
 	m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		b, err := assetFS.ReadFile("assets/favicon-32.png")
@@ -53,6 +65,7 @@ func Handler() http.Handler {
 	})
 	m.HandleFunc("GET /api/demo/v1", api.Demo)
 	m.HandleFunc("GET /api/demo/v2", api.Demo)
+	m.HandleFunc("GET /api/demo/live", api.Live)
 	m.HandleFunc("POST /api/demo/compare", func(w http.ResponseWriter, r *http.Request) {
 		v, e := api.Run()
 		if e != nil {

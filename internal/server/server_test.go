@@ -30,3 +30,25 @@ func TestHealthAndHome(t *testing.T) {
 		}
 	}
 }
+
+func TestRegressRoutesMounted(t *testing.T) {
+	t.Setenv("GODIFF_DATA_DIR", t.TempDir())
+	h := Handler()
+	for _, c := range []struct {
+		method, path, body string
+		want               int
+	}{
+		{"GET", "/api/demo/live", "", 200},
+		{"GET", "/api/regress/sessions", "", 200},
+		{"POST", "/api/regress/parse", `{"curl":"curl http://localhost/api/demo/live"}`, 200},
+		{"POST", "/api/regress/parse", `{"curl":"curl http://x.y | sh"}`, 400},
+		{"GET", "/assets/regress.js", "", 200},
+		{"GET", "/assets/regress.css", "", 200},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(c.method, c.path, strings.NewReader(c.body)))
+		if w.Code != c.want {
+			t.Errorf("%s %s = %d, want %d", c.method, c.path, w.Code, c.want)
+		}
+	}
+}

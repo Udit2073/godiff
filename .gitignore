@@ -16,3 +16,6 @@
 *.log
 *.tmp
 .DS_Store
+# Local snapshot data
+/data/
+internal/server/data/
