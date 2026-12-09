@@ -1,4 +1,5 @@
-godiff
-godiff.exe
-report.html
-baseline.json
+/godiff
+/godiff.exe
+.env
+.env.*
+!.env.example
