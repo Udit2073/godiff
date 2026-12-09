@@ -19,7 +19,7 @@ go run ./cmd/godiff verify baseline.json testdata
 go run ./cmd/godiff serve
 ```
 Options precede paths. Directory and verify output JSON by default. Keep baseline outside monitored directory. On Windows PowerShell use UTF-8 without BOM for baseline files (PowerShell 7 recommended).
-Open http://127.0.0.1:8080 for the dashboard. POST `/api/compare` accepts JSON with `old` and `new` text fields. Local use only; no authentication.
+Open http://127.0.0.1:8080 for the dashboard. POST `/api/compare` accepts JSON with `old` and `new` text fields. No authentication; the demo runs only built-in in-process handlers and never fetches URLs.
 
 ## Architecture
 `cmd/godiff` routes CLI commands; `internal/diff` parses text/JSON/CSV and computes LCS; `internal/tree` hashes files with four workers; `internal/report` serializes results; `internal/server` serves a local dashboard and API.
@@ -38,3 +38,12 @@ LCS takes O(n*m) time and memory; comparisons exceeding 10 million DP cells are 
 
 ## Studio v2
 Run `go run ./cmd/godiff serve` and open http://localhost:8080. Select API comparison and Run demo comparison. The demo executes two built-in HTTP handlers in-process and compares status, headers, body, size and handler duration. It does not fetch arbitrary URLs or measure network latency. For other APIs, paste your authorized response bodies in JSON mode. JSON comparison is normalized line-based, not schema validation. The CLI commands remain available. UI animations respect reduced-motion settings.
+
+## Deployment (Render)
+
+Listen address resolution for `serve`: explicit `-addr` > `PORT` env var (binds `0.0.0.0:$PORT`) > `127.0.0.1:8080` for local use.
+
+- Runtime: Go · Build: `go build -o godiff ./cmd/godiff` · Start: `./godiff serve`
+- Health check path: `/health` (a `render.yaml` blueprint is included)
+- Environment variables: none required; Render supplies `PORT` automatically.
+- Locally: `PORT=9000 go run ./cmd/godiff serve` (PowerShell: `$env:PORT=9000; go run ./cmd/godiff serve`).

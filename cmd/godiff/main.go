@@ -19,7 +19,7 @@ func run(args []string) error {
 	format := f.String("format", "text", "text, json or html")
 	ignore := f.Bool("ignore-space", false, "normalize text whitespace")
 	color := f.Bool("color", false, "ANSI colors")
-	addr := f.String("addr", "127.0.0.1:8080", "server address")
+	addr := f.String("addr", "", "server address (default: 0.0.0.0:$PORT if PORT is set, else 127.0.0.1:8080)")
 	if e := f.Parse(args[1:]); e != nil {
 		return e
 	}
@@ -106,7 +106,7 @@ func run(args []string) error {
 		}
 		return report.Write(os.Stdout, "json", v)
 	case "serve":
-		return server.Run(*addr)
+		return server.Run(server.ResolveAddr(*addr, os.Getenv("PORT")))
 	default:
 		return fmt.Errorf("unknown command: %s", args[0])
 	}

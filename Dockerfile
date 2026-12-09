@@ -6,4 +6,6 @@ FROM alpine:3.21
 COPY --from=build /godiff /usr/local/bin/godiff
 USER 65534
 ENTRYPOINT ["godiff"]
-CMD ["serve", "-addr", "0.0.0.0:8080"]
+ENV PORT=8080
+EXPOSE 8080
+CMD ["serve"]

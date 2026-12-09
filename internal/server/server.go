@@ -1,11 +1,17 @@
 package server
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"github.com/Udit2073/godiff/internal/api"
 	"github.com/Udit2073/godiff/internal/diff"
+	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 )
 
@@ -14,6 +20,10 @@ var dashboard string
 
 func Handler() http.Handler {
 	m := http.NewServeMux()
+	m.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte("ok"))
+	})
 	m.HandleFunc("GET /api/demo/v1", api.Demo)
 	m.HandleFunc("GET /api/demo/v2", api.Demo)
 	m.HandleFunc("POST /api/demo/compare", func(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +75,40 @@ func Handler() http.Handler {
 	})
 	return m
 }
+
+// ResolveAddr picks the listen address. An explicit -addr wins; otherwise a
+// PORT environment variable (set by Render and similar platforms) binds all
+// interfaces; otherwise the safe local default is used.
+func ResolveAddr(flagAddr, port string) string {
+	if flagAddr != "" {
+		return flagAddr
+	}
+	if port != "" {
+		return "0.0.0.0:" + port
+	}
+	return "127.0.0.1:8080"
+}
+
 func Run(addr string) error {
-	s := http.Server{Addr: addr, Handler: Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
-	return s.ListenAndServe()
+	s := &http.Server{Addr: addr, Handler: Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 16}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	errc := make(chan error, 1)
+	go func() { errc <- s.ListenAndServe() }()
+	log.Printf("GoDiff Studio listening on %s (health: /health)", addr)
+	select {
+	case e := <-errc:
+		return e
+	case <-ctx.Done():
+		log.Println("shutting down")
+		c, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if e := s.Shutdown(c); e != nil {
+			return e
+		}
+		if e := <-errc; e != nil && !errors.Is(e, http.ErrServerClosed) {
+			return e
+		}
+		return nil
+	}
 }
